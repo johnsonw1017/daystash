@@ -3,8 +3,16 @@ import { describe, expect, it, vi } from 'vitest'
 import Providers from '@/components/providers'
 
 vi.mock('next-themes', () => ({
-  ThemeProvider: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="theme-provider">{children}</div>
+  ThemeProvider: ({
+    children,
+    defaultTheme,
+  }: {
+    children: React.ReactNode
+    defaultTheme: string
+  }) => (
+    <div data-default-theme={defaultTheme} data-testid="theme-provider">
+      {children}
+    </div>
   ),
 }))
 
@@ -20,7 +28,10 @@ describe('Providers', () => {
       </Providers>
     )
 
-    expect(screen.getByTestId('theme-provider')).toBeInTheDocument()
+    expect(screen.getByTestId('theme-provider')).toHaveAttribute(
+      'data-default-theme',
+      'dark'
+    )
     expect(screen.getByTestId('auth-state-sync')).toBeInTheDocument()
     expect(screen.getByText('App child')).toBeInTheDocument()
   })
