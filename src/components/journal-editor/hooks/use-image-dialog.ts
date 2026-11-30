@@ -165,6 +165,7 @@ const useImageDialog = () => {
     }
 
     setIsCreatingMobileSession(true)
+    const uploadContext = store.get(imageDialogStateAtom)
 
     try {
       pollingStoppedRef.current = false
@@ -189,10 +190,11 @@ const useImageDialog = () => {
         token: string
       }
 
-      updateImageUploadContext((context) => ({
-        ...context,
-        mobileSession: payload,
-      }))
+      updateImageUploadContext((context) =>
+        context === uploadContext
+          ? { ...context, mobileSession: payload }
+          : context
+      )
     } catch {
       toast.error('Could not start phone upload')
     } finally {
@@ -209,7 +211,10 @@ const useImageDialog = () => {
     setIsUploadingImages(true)
     try {
       const uploaded = await runEditorOperation(store, async () => {
-        if (!mountedRef.current || !store.get(imageDialogStateAtom).isOpen)
+        if (
+          !mountedRef.current ||
+          store.get(imageDialogStateAtom) !== dialogState
+        )
           return false
         const remainingSlots = getRemainingImageSlots(dialogState)
         if (remainingSlots === 0) {
@@ -254,7 +259,11 @@ const useImageDialog = () => {
         }
         return true
       })
-      if (uploaded && mountedRef.current) {
+      if (
+        uploaded &&
+        mountedRef.current &&
+        store.get(imageDialogStateAtom) === dialogState
+      ) {
         closeDialog()
         toast.success(
           dialogState.targetBlockId ? 'Images added' : 'Image block added'
@@ -276,6 +285,18 @@ const useImageDialog = () => {
     if (!token) return
 
     pollingStoppedRef.current = false
+    const stopPolling = (message: string) => {
+      const current = store.get(imageDialogStateAtom)
+      if (
+        !mountedRef.current ||
+        !current.isOpen ||
+        current.mode !== 'phone' ||
+        current.mobileSession?.token !== token
+      )
+        return
+      pollingStoppedRef.current = true
+      toast.error(message)
+    }
 
     const consumeStagedImages = async () => {
       if (consumeInFlightRef.current || pollingStoppedRef.current) return
@@ -302,14 +323,12 @@ const useImageDialog = () => {
 
           if (!response.ok) {
             if (response.status === 401) {
-              pollingStoppedRef.current = true
-              toast.error('Phone upload ended. Please log in again.')
+              stopPolling('Phone upload ended. Please log in again.')
               return
             }
 
             if (response.status === 404) {
-              pollingStoppedRef.current = true
-              toast.error(
+              stopPolling(
                 'Phone upload session expired. Start a new QR session.'
               )
               return
@@ -334,8 +353,7 @@ const useImageDialog = () => {
               payload.images.map((image) => image.id),
               token
             )
-            pollingStoppedRef.current = true
-            toast.error(
+            stopPolling(
               'This image carousel is no longer available. Please reopen it and try again.'
             )
             return
@@ -346,8 +364,7 @@ const useImageDialog = () => {
               payload.images.map((image) => image.id),
               token
             )
-            pollingStoppedRef.current = true
-            toast.error(
+            stopPolling(
               `You can only keep ${MAX_IMAGE_BLOCK_IMAGES} images in one carousel`
             )
             return
@@ -383,8 +400,7 @@ const useImageDialog = () => {
               imagesToRelease.map((image) => image.id),
               token
             )
-            pollingStoppedRef.current = true
-            toast.error(
+            stopPolling(
               `Only ${remainingSlots} more image${remainingSlots === 1 ? '' : 's'} could be added`
             )
           }
@@ -411,14 +427,14 @@ const useImageDialog = () => {
 
           if (!insertedBlockId) return
 
-          updateImageUploadContext((context) => ({
-            ...context,
-            targetBlockId: insertedBlockId,
-          }))
+          updateImageUploadContext((context) =>
+            context.mode === 'phone' && context.mobileSession?.token === token
+              ? { ...context, targetBlockId: insertedBlockId }
+              : context
+          )
         })
       } catch {
-        pollingStoppedRef.current = true
-        toast.error('Phone upload sync stopped')
+        stopPolling('Phone upload sync stopped')
       } finally {
         consumeInFlightRef.current = false
       }

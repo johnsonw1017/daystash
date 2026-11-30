@@ -17,7 +17,6 @@ import type { SaveJournalInput } from '@/lib/journals'
 import { journalQueryKeys } from '@/hooks/use-journals'
 import {
   activeThumbnailAssetIdAtom,
-  blocksAtom,
   errorMessageAtom,
   isDirtyAtom,
   isJournalSavingAtom,
@@ -37,6 +36,7 @@ import {
   titleAtom,
 } from '@/components/journal-editor/atoms'
 import { runEditorOperation } from '@/components/journal-editor/operations'
+import { normalizeEditorBlocks } from '@/components/journal-editor/utils'
 
 const SaveContext = createContext<(() => void) | null>(null)
 
@@ -63,7 +63,6 @@ export const JournalSaveProvider = ({ children }: { children: ReactNode }) => {
 
     void runEditorOperation(store, async () => {
       // Read after preceding uploads complete so their assets enter the save.
-      const blocks = store.get(blocksAtom)
       const places = store.get(placesAtom)
       const requestedThumbnail = store.get(thumbnailAssetIdAtom)
       const sessionAssets = new Set(store.get(sessionAssetIdsAtom))
@@ -79,14 +78,16 @@ export const JournalSaveProvider = ({ children }: { children: ReactNode }) => {
       const response = await mutateAsync(snapshot)
 
       store.set(journalIdAtom, response.journalId)
-      store.set(savedBlocksAtom, response.blocks)
+      store.set(
+        savedBlocksAtom,
+        normalizeEditorBlocks(response.blocks, snapshot.blocks[0]?.id)
+      )
       store.set(savedPlacesAtom, response.places)
       store.set(savedJournalDateAtom, snapshot.date)
       store.set(lastSavedTitleAtom, snapshot.title)
       store.set(savedThumbnailAssetIdAtom, response.thumbnailAssetId)
-      // Only normalise fields that have not been edited during this request.
-      if (store.get(blocksAtom) === blocks)
-        store.set(blocksAtom, response.blocks)
+      // Keep live blocks (including empty insertion anchors and list rows).
+      // The server's normalised document is only the saved baseline.
       if (store.get(placesAtom) === places)
         store.set(placesAtom, response.places)
       if (store.get(thumbnailAssetIdAtom) === requestedThumbnail) {

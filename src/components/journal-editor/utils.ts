@@ -44,7 +44,10 @@ export const makeImageBlock = (
   })),
 })
 
-export const normalizeEditorBlocks = (blocks: JournalBlock[]) => {
+export const normalizeEditorBlocks = (
+  blocks: JournalBlock[],
+  emptyBlockId = blocks[0]?.id ?? 'empty'
+) => {
   const normalized = normalizeJournalBlocks(blocks)
   // The server normaliser creates a placeholder ID for an empty document.
   // Keep the editor's ID stable so reading derived state never creates a change.
@@ -53,7 +56,7 @@ export const normalizeEditorBlocks = (blocks: JournalBlock[]) => {
     normalized[0].type === 'text' &&
     normalized[0].content === ''
   ) {
-    return [{ ...normalized[0], id: blocks[0]?.id ?? 'empty' }]
+    return [{ ...normalized[0], id: emptyBlockId }]
   }
   return normalized
 }

@@ -237,4 +237,24 @@ describe('journal saving', () => {
     })
     expect(replace).not.toHaveBeenCalled()
   })
+
+  it('keeps an empty draft clean when the server creates a different placeholder ID', async () => {
+    const serverBlocks = [
+      { id: 'server-empty', type: 'text' as const, content: '' },
+    ]
+    saveJournalMock.mockResolvedValue({ ...response, blocks: serverBlocks })
+    const { result, store } = setup()
+    const emptyDraft = [
+      { id: 'editor-empty', type: 'text' as const, content: '' },
+    ]
+    act(() => {
+      store.set(blocksAtom, emptyDraft)
+      result.current.first.save()
+    })
+    await waitFor(() => expect(saveJournalMock).toHaveBeenCalledOnce())
+    await waitFor(() => expect(result.current.first.isSaving).toBe(false))
+    expect(store.get(blocksAtom)).toBe(emptyDraft)
+    expect(store.get(savedBlocksAtom)).toEqual(emptyDraft)
+    expect(store.get(isDirtyAtom)).toBe(false)
+  })
 })

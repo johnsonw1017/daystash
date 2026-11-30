@@ -113,6 +113,7 @@ describe('image uploads and journal saving', () => {
   })
   afterEach(() => {
     vi.unstubAllGlobals()
+    vi.useRealTimers()
   })
 
   it('finishes a device upload before saving its assets and journal ID', async () => {
@@ -164,6 +165,95 @@ describe('image uploads and journal saving', () => {
       images: [image],
     })
     expect(mocks.replace).not.toHaveBeenCalled()
+  })
+
+  it('keeps an empty insertion anchor when a save finishes before a queued upload', async () => {
+    const saving = deferred<typeof saved>()
+    mocks.save.mockReturnValue(saving.promise)
+    const { result, store } = setup()
+    act(() => {
+      store.set(blocksAtom, [
+        initialBlocks[0],
+        { id: 'empty-anchor', type: 'text', content: '' },
+      ])
+      store.set(imageDialogStateAtom, (state) => ({
+        ...state,
+        insertBelowBlockId: 'empty-anchor',
+      }))
+    })
+    act(() => result.current.saving.save())
+    await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce())
+    let uploading!: Promise<void>
+    act(() => {
+      uploading = result.current.images.uploadImages()
+    })
+    await act(async () => {
+      saving.resolve(saved)
+      await uploading
+    })
+    expect(store.get(blocksAtom).at(-1)).toMatchObject({
+      type: 'image',
+      images: [image],
+    })
+    expect(
+      store.get(blocksAtom).some((block) => block.id === 'empty-anchor')
+    ).toBe(true)
+  })
+
+  it('cancels a queued upload if its dialog is replaced, even with the same target', async () => {
+    const saving = deferred<typeof saved>()
+    mocks.save.mockReturnValue(saving.promise)
+    const { result, store } = setup()
+    act(() => result.current.saving.save())
+    await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce())
+    let uploading!: Promise<void>
+    act(() => {
+      uploading = result.current.images.uploadImages()
+    })
+    act(() => {
+      result.current.images.closeDialog()
+      store.set(imageDialogStateAtom, (state) => ({
+        ...state,
+        isOpen: true,
+        insertBelowBlockId: 'text-1',
+        pendingFiles: [new File(['new'], 'new.png', { type: 'image/png' })],
+      }))
+    })
+    const replacement = store.get(imageDialogStateAtom)
+    await act(async () => {
+      saving.resolve(saved)
+      await uploading
+    })
+    expect(mocks.upload).not.toHaveBeenCalled()
+    expect(mocks.register).not.toHaveBeenCalled()
+    expect(store.get(imageDialogStateAtom)).toBe(replacement)
+    expect(store.get(imageDialogStateAtom).isOpen).toBe(true)
+  })
+
+  it('does not close a replacement dialog after an upload already in flight finishes', async () => {
+    const upload = deferred<(typeof image)[]>()
+    mocks.upload.mockReturnValue(upload.promise)
+    const { result, store } = setup()
+    let uploading!: Promise<void>
+    act(() => {
+      uploading = result.current.images.uploadImages()
+    })
+    await waitFor(() => expect(mocks.upload).toHaveBeenCalledOnce())
+    act(() => {
+      result.current.images.closeDialog()
+      store.set(imageDialogStateAtom, (state) => ({
+        ...state,
+        isOpen: true,
+        insertBelowBlockId: 'text-1',
+      }))
+    })
+    const replacement = store.get(imageDialogStateAtom)
+    await act(async () => {
+      upload.resolve([image])
+      await uploading
+    })
+    expect(store.get(imageDialogStateAtom)).toBe(replacement)
+    expect(store.get(imageDialogStateAtom).isOpen).toBe(true)
   })
 
   it('queues phone consumption behind saving and does not restart polling when text changes', async () => {
@@ -222,5 +312,119 @@ describe('image uploads and journal saving', () => {
     expect(mocks.register).not.toHaveBeenCalled()
     await waitFor(() => expect(store.get(pendingEditorOperationsAtom)).toBe(0))
     expect(result.current.images.isUploadingImages).toBe(false)
+  })
+
+  it('does not retarget a replacement dialog when an in-flight phone upload completes', async () => {
+    const consuming = deferred<Response>()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => consuming.promise)
+    )
+    const { result, store } = setup()
+    act(() =>
+      store.set(imageDialogStateAtom, (state) => ({
+        ...state,
+        mode: 'phone',
+        mobileSession: { token: 'old-phone-token', expiresAt: '2099-01-01' },
+      }))
+    )
+    await waitFor(() => expect(store.get(pendingEditorOperationsAtom)).toBe(1))
+    // Let the old poll enter fetch before replacing its dialog.
+    await act(async () => {})
+    act(() => {
+      result.current.images.closeDialog()
+      store.set(imageDialogStateAtom, (state) => ({
+        ...state,
+        isOpen: true,
+        insertBelowBlockId: 'text-1',
+      }))
+    })
+    const replacement = store.get(imageDialogStateAtom)
+    await act(async () => {
+      consuming.resolve(
+        new Response(
+          JSON.stringify({
+            images: [
+              { id: 'staged-1', publicId: 'photo', width: 100, height: 100 },
+            ],
+          }),
+          { status: 200 }
+        )
+      )
+    })
+    await waitFor(() => expect(store.get(pendingEditorOperationsAtom)).toBe(0))
+    expect(store.get(imageDialogStateAtom)).toBe(replacement)
+    expect(store.get(sessionAssetIdsAtom)).toEqual(['asset-1'])
+  })
+
+  it('does not attach an old QR session to a replacement dialog', async () => {
+    const creating = deferred<Response>()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => creating.promise)
+    )
+    const { result, store } = setup()
+    let starting!: Promise<void>
+    act(() => {
+      starting = result.current.images.setUploadMode('phone')
+    })
+    act(() => {
+      result.current.images.closeDialog()
+      store.set(imageDialogStateAtom, (state) => ({
+        ...state,
+        isOpen: true,
+        insertBelowBlockId: 'text-1',
+      }))
+    })
+    const replacement = store.get(imageDialogStateAtom)
+    await act(async () => {
+      creating.resolve(
+        new Response(
+          JSON.stringify({ token: 'old-token', expiresAt: '2099-01-01' }),
+          { status: 200 }
+        )
+      )
+      await starting
+    })
+    expect(store.get(imageDialogStateAtom)).toBe(replacement)
+    expect(store.get(imageDialogStateAtom).mobileSession).toBeNull()
+  })
+
+  it('keeps a replacement phone session polling after the old request fails', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    const oldRequest = deferred<Response>()
+    const fetchMock = vi
+      .fn()
+      .mockReturnValueOnce(oldRequest.promise)
+      .mockResolvedValue(
+        new Response(JSON.stringify({ images: [] }), { status: 200 })
+      )
+    vi.stubGlobal('fetch', fetchMock)
+    const { store } = setup()
+    await act(async () =>
+      store.set(imageDialogStateAtom, (state) => ({
+        ...state,
+        mode: 'phone',
+        mobileSession: { token: 'old-token', expiresAt: '2099-01-01' },
+      }))
+    )
+    expect(fetchMock).toHaveBeenCalledOnce()
+    await act(async () =>
+      store.set(imageDialogStateAtom, (state) => ({
+        ...state,
+        mobileSession: { token: 'new-token', expiresAt: '2099-01-01' },
+      }))
+    )
+    await act(async () => {
+      oldRequest.resolve(new Response(null, { status: 401 }))
+    })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000)
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      '/api/mobile-upload/consume',
+      expect.objectContaining({ body: JSON.stringify({ token: 'new-token' }) })
+    )
   })
 })
