@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { regenerateJournalSlug } from '@/app/(journal)/write/actions'
 import RegenerateSlugButton from '@/app/(journal)/entries/[slug]/edit/_components/regenerate-slug-button'
-import useJournalEditor from '@/components/journal-editor/hooks/use-journal-editor'
+import { useJournalSlug } from '@/components/journal-editor/hooks/use-journal-state'
 
 const replace = vi.fn()
 
@@ -12,15 +12,15 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace }),
 }))
 
-vi.mock('@/components/journal-editor/hooks/use-journal-editor', () => ({
-  default: vi.fn(),
+vi.mock('@/components/journal-editor/hooks/use-journal-state', () => ({
+  useJournalSlug: vi.fn(),
 }))
 
 vi.mock('@/app/(journal)/write/actions', () => ({
   regenerateJournalSlug: vi.fn(),
 }))
 
-const mockedUseJournalEditor = vi.mocked(useJournalEditor)
+const mockedUseJournalSlug = vi.mocked(useJournalSlug)
 const mockedRegenerateJournalSlug = vi.mocked(regenerateJournalSlug)
 const save = vi.fn()
 
@@ -41,12 +41,12 @@ describe('RegenerateSlugButton', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockedRegenerateJournalSlug.mockResolvedValue({ slug: 'kyoto' })
-    mockedUseJournalEditor.mockReturnValue({
+    mockedUseJournalSlug.mockReturnValue({
       isDirty: false,
       isSaving: false,
       save,
       title: 'Kyoto',
-    } as unknown as ReturnType<typeof useJournalEditor>)
+    } as unknown as ReturnType<typeof useJournalSlug>)
   })
 
   it('is disabled when the slug already matches the current title', () => {
@@ -83,12 +83,12 @@ describe('RegenerateSlugButton', () => {
   })
 
   it('requires the user to save unsaved changes before regenerating', async () => {
-    mockedUseJournalEditor.mockReturnValue({
+    mockedUseJournalSlug.mockReturnValue({
       isDirty: true,
       isSaving: false,
       save,
       title: 'Kyoto',
-    } as unknown as ReturnType<typeof useJournalEditor>)
+    } as unknown as ReturnType<typeof useJournalSlug>)
 
     renderButton('kyoto--5f52e64b')
 

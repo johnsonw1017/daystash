@@ -2,19 +2,19 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import JournalHeader from '@/components/journal-editor/journal-header'
-import useJournalEditor from '@/components/journal-editor/hooks/use-journal-editor'
+import { useJournalHeader } from '@/components/journal-editor/hooks/use-journal-state'
 
-vi.mock('@/components/journal-editor/hooks/use-journal-editor', () => ({
-  default: vi.fn(),
+vi.mock('@/components/journal-editor/hooks/use-journal-state', () => ({
+  useJournalHeader: vi.fn(),
 }))
 
-const mockedUseJournalEditor = vi.mocked(useJournalEditor)
+const mockedUseJournalHeader = vi.mocked(useJournalHeader)
 const setJournalDate = vi.fn()
 
 describe('JournalHeader', () => {
   beforeEach(() => {
     setJournalDate.mockReset()
-    mockedUseJournalEditor.mockReturnValue({
+    mockedUseJournalHeader.mockReturnValue({
       errorMessage: '',
       headerActions: null,
       isEditMode: true,
@@ -26,7 +26,7 @@ describe('JournalHeader', () => {
       setTitle: vi.fn(),
       title: 'Kyoto',
       viewHref: '/entries/kyoto',
-    } as unknown as ReturnType<typeof useJournalEditor>)
+    } as unknown as ReturnType<typeof useJournalHeader>)
   })
 
   it('limits the journal date picker to the seven days before creation', async () => {

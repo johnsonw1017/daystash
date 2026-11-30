@@ -7,7 +7,11 @@ import type {
   JournalEditorConfig,
   ImageDialogState,
 } from '@/components/journal-editor/types'
-import type { JournalBlock, JournalPlace } from '@/lib/journals'
+import {
+  getJournalThumbnailAssetId,
+  type JournalBlock,
+  type JournalPlace,
+} from '@/lib/journals'
 import {
   makeTextBlock,
   normalizeEditorBlocks,
@@ -45,6 +49,31 @@ export const journalEditorConfigAtom = atom<JournalEditorConfig>({
 export const titleAtom = atom('')
 export const lastSavedTitleAtom = atom('')
 export const editorSessionIdAtom = atom('')
+
+export const pendingEditorOperationsAtom = atom(0)
+export const normalizedBlocksAtom = atom((get) =>
+  normalizeEditorBlocks(get(blocksAtom))
+)
+export const activeThumbnailAssetIdAtom = atom((get) =>
+  getJournalThumbnailAssetId(
+    get(normalizedBlocksAtom),
+    get(thumbnailAssetIdAtom)
+  )
+)
+export const blockCountAtom = atom((get) => get(blocksAtom).length)
+export const isDirtyAtom = atom(
+  (get) =>
+    JSON.stringify(get(normalizedBlocksAtom)) !==
+      JSON.stringify(get(savedBlocksAtom)) ||
+    get(activeThumbnailAssetIdAtom) !==
+      getJournalThumbnailAssetId(
+        get(savedBlocksAtom),
+        get(savedThumbnailAssetIdAtom)
+      ) ||
+    get(journalDateAtom) !== get(savedJournalDateAtom) ||
+    get(titleAtom) !== get(lastSavedTitleAtom) ||
+    JSON.stringify(get(placesAtom)) !== JSON.stringify(get(savedPlacesAtom))
+)
 
 const initialImageDialogState: ImageDialogState = {
   isOpen: false,

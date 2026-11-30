@@ -10,8 +10,8 @@ const editorState = vi.hoisted(() => ({
   save: vi.fn(),
 }))
 
-vi.mock('@/components/journal-editor/hooks/use-journal-editor', () => ({
-  default: () => editorState,
+vi.mock('@/components/journal-editor/hooks/use-journal-state', () => ({
+  useJournalSaveControls: () => editorState,
 }))
 
 describe('DesktopSaveControl', () => {

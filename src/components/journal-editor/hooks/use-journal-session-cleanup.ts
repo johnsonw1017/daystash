@@ -3,30 +3,30 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { useStore } from 'jotai'
 import {
-  blocksAtom,
+  isDirtyAtom,
   isJournalSavingAtom,
+  pendingEditorOperationsAtom,
   journalIdAtom,
-  lastSavedTitleAtom,
-  savedBlocksAtom,
   sessionAssetIdsAtom,
-  titleAtom,
 } from '@/components/journal-editor/atoms'
-import { normalizeEditorBlocks } from '@/components/journal-editor/utils'
 
 const useJournalSessionCleanup = () => {
   const store = useStore()
   const cleanupSentRef = useRef(false)
+  const mountedRef = useRef(true)
+  const stopWaitingRef = useRef<(() => void) | null>(null)
 
   const discardSessionChanges = useCallback(() => {
-    if (cleanupSentRef.current || store.get(isJournalSavingAtom)) return
+    if (
+      cleanupSentRef.current ||
+      store.get(isJournalSavingAtom) ||
+      store.get(pendingEditorOperationsAtom) > 0
+    )
+      return
 
     const journalId = store.get(journalIdAtom)
     const sessionAssetIds = store.get(sessionAssetIdsAtom)
-    const currentBlocks = normalizeEditorBlocks(store.get(blocksAtom))
-    const savedBlocks = store.get(savedBlocksAtom)
-    const isDirty =
-      JSON.stringify(currentBlocks) !== JSON.stringify(savedBlocks) ||
-      store.get(titleAtom) !== store.get(lastSavedTitleAtom)
+    const isDirty = store.get(isDirtyAtom)
 
     if (!journalId) return
     if (!isDirty && sessionAssetIds.length === 0) return
@@ -38,7 +38,10 @@ const useJournalSessionCleanup = () => {
       sessionAssetIds,
     })
 
-    if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+    if (
+      typeof navigator !== 'undefined' &&
+      typeof navigator.sendBeacon === 'function'
+    ) {
       navigator.sendBeacon(
         '/api/journals/discard-session',
         new Blob([payload], { type: 'application/json' })
@@ -68,12 +71,37 @@ const useJournalSessionCleanup = () => {
     }
   }, [discardSessionChanges])
 
-  useEffect(
-    () => () => {
-      discardSessionChanges()
-    },
-    [discardSessionChanges]
-  )
+  useEffect(() => {
+    mountedRef.current = true
+    stopWaitingRef.current?.()
+    return () => {
+      mountedRef.current = false
+      // Skip React's development effect replay. On actual navigation, wait
+      // for registrations/saves to settle before deciding what to discard.
+      queueMicrotask(() => {
+        if (mountedRef.current) return
+        const finishCleanup = () => {
+          if (
+            store.get(isJournalSavingAtom) ||
+            store.get(pendingEditorOperationsAtom) > 0
+          )
+            return
+          stopWaitingRef.current?.()
+          discardSessionChanges()
+        }
+        const stopOperations = store.sub(
+          pendingEditorOperationsAtom,
+          finishCleanup
+        )
+        const stopSaving = store.sub(isJournalSavingAtom, finishCleanup)
+        stopWaitingRef.current = () => {
+          stopOperations()
+          stopSaving()
+        }
+        finishCleanup()
+      })
+    }
+  }, [discardSessionChanges, store])
 }
 
 export default useJournalSessionCleanup

@@ -1,10 +1,13 @@
 'use client'
 
+import { useAtomValue } from 'jotai'
+import { activeThumbnailAssetIdAtom } from '@/components/journal-editor/atoms'
+
 import Image from 'next/image'
 import { useCallback, useState, type KeyboardEvent } from 'react'
 import { Pencil, Star, Trash2 } from 'lucide-react'
 import ImageEditDialog from '@/components/journal-editor/image-edit-dialog'
-import useJournalEditor from '@/components/journal-editor/hooks/use-journal-editor'
+import useJournalActions from '@/components/journal-editor/hooks/use-journal-actions'
 import useFocusRegistry from '@/components/journal-editor/hooks/use-focus-registry'
 import type { ImageJournalBlock } from '@/components/journal-editor/types'
 import { Button } from '@/components/ui/button'
@@ -66,7 +69,9 @@ const ImageActions = ({
       aria-label={isStarred ? 'Unstar image' : 'Star image'}
     >
       <Star
-        className={isStarred ? 'size-5 fill-current lg:size-3' : 'size-5 lg:size-3'}
+        className={
+          isStarred ? 'size-5 fill-current lg:size-3' : 'size-5 lg:size-3'
+        }
       />
     </Button>
     <Button
@@ -113,14 +118,9 @@ const ImageItem = ({
 }
 
 const ImageBlock = ({ block, blockId }: ImageBlockProps) => {
-  const {
-    activeThumbnailAssetId,
-    insertBlockBelow,
-    removeImage,
-    toggleImageStar,
-    updateImageCaption,
-  } =
-    useJournalEditor()
+  const activeThumbnailAssetId = useAtomValue(activeThumbnailAssetIdAtom)
+  const { insertBlockBelow, removeImage, toggleImageStar, updateImageCaption } =
+    useJournalActions()
   const { registerFocusTarget } = useFocusRegistry()
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
   const carouselAspectRatio = getCarouselViewportAspectRatio(block.images)

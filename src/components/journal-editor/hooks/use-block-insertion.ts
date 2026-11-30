@@ -2,11 +2,11 @@
 
 import { useSetAtom } from 'jotai'
 import { imageDialogStateAtom } from '@/components/journal-editor/atoms'
-import useJournalEditor from '@/components/journal-editor/hooks/use-journal-editor'
+import useJournalActions from '@/components/journal-editor/hooks/use-journal-actions'
 
 const useBlockInsertion = (blockId: string) => {
   const setImageDialogState = useSetAtom(imageDialogStateAtom)
-  const { insertBlockBelow } = useJournalEditor()
+  const { insertBlockBelow } = useJournalActions()
 
   return {
     insertImage: () =>

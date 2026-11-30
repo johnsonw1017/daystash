@@ -7,7 +7,7 @@ import { useSetAtom } from 'jotai'
 import Image from 'next/image'
 import { GripVertical, Plus, Trash2 } from 'lucide-react'
 import { imageDialogStateAtom } from '@/components/journal-editor/atoms'
-import useJournalEditor from '@/components/journal-editor/hooks/use-journal-editor'
+import useJournalActions from '@/components/journal-editor/hooks/use-journal-actions'
 import type { ImageJournalBlock } from '@/components/journal-editor/types'
 import { Button } from '@/components/ui/button'
 import {
@@ -66,7 +66,7 @@ const SortableImageTile = ({
       <button
         ref={handleRef}
         type="button"
-        className="absolute top-2 left-2 rounded-full bg-background/90 p-1.5 shadow-sm"
+        className="bg-background/90 absolute top-2 left-2 rounded-full p-1.5 shadow-sm"
         aria-label={`Reorder image ${index + 1}`}
       >
         <GripVertical className="size-4" />
@@ -92,7 +92,7 @@ const ImageEditDialog = ({
   onOpenChange,
 }: ImageEditDialogProps) => {
   const setImageDialogState = useSetAtom(imageDialogStateAtom)
-  const { moveImage, removeImage } = useJournalEditor()
+  const { moveImage, removeImage } = useJournalActions()
   const canAddImage = block.images.length < MAX_IMAGE_BLOCK_IMAGES
 
   const handleDragEnd = ({ canceled, operation }: DragEndEvent) => {
@@ -123,7 +123,8 @@ const ImageEditDialog = ({
         <DialogHeader>
           <DialogTitle>Edit images</DialogTitle>
           <DialogDescription>
-            Drag to reorder, remove anything you do not want, or add more images up to {MAX_IMAGE_BLOCK_IMAGES}.
+            Drag to reorder, remove anything you do not want, or add more images
+            up to {MAX_IMAGE_BLOCK_IMAGES}.
           </DialogDescription>
         </DialogHeader>
 

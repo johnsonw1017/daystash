@@ -13,7 +13,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { placeSearchBiasAtom } from '@/components/journal-editor/atoms'
-import useJournalEditor from '@/components/journal-editor/hooks/use-journal-editor'
+import { useJournalPlaces } from '@/components/journal-editor/hooks/use-journal-state'
 import {
   Combobox,
   ComboboxChip,
@@ -68,7 +68,7 @@ const waitForAutocompleteDelay = (signal: AbortSignal) =>
   })
 
 const PlaceSelector = () => {
-  const { places, setPlaces } = useJournalEditor()
+  const { places, setPlaces } = useJournalPlaces()
   const anchor = useComboboxAnchor()
   const [input, setInput] = useState('')
   const [sessionToken, setSessionToken] = useState(() => crypto.randomUUID())
