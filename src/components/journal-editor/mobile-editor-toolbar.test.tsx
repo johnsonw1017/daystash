@@ -10,8 +10,8 @@ const editorState = vi.hoisted(() => ({
   viewHref: '/entries/sunday-walk',
 }))
 
-vi.mock('@/components/journal-editor/hooks/use-journal-editor', () => ({
-  default: () => editorState,
+vi.mock('@/components/journal-editor/hooks/use-journal-state', () => ({
+  useJournalSaveControls: () => editorState,
 }))
 
 vi.mock('@/components/journal-editor/add-block-drawer', () => ({

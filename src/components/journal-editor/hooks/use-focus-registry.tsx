@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useLayoutEffect,
+  useMemo,
   useReducer,
   useRef,
   type ReactNode,
@@ -83,10 +84,13 @@ export const FocusRegistryProvider = ({
     []
   )
 
+  const registry = useMemo(
+    () => ({ focusBlock, focusTextBlock, registerFocusTarget }),
+    [focusBlock, focusTextBlock, registerFocusTarget]
+  )
+
   return (
-    <FocusRegistryContext.Provider
-      value={{ focusBlock, focusTextBlock, registerFocusTarget }}
-    >
+    <FocusRegistryContext.Provider value={registry}>
       {children}
     </FocusRegistryContext.Provider>
   )

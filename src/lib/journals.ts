@@ -372,7 +372,7 @@ export const getReferencedAssetIds = (blocks: JournalBlock[]) =>
 export const getJournalThumbnailAssetId = (
   blocks: JournalBlock[],
   thumbnailAssetId: string | null = null
-) => {
+): string | null => {
   const imageAssets = blocks.flatMap((block) =>
     block.type === 'image' ? block.images : []
   )

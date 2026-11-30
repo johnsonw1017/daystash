@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link2, RefreshCw } from 'lucide-react'
 import { regenerateJournalSlug } from '@/app/(journal)/write/actions'
-import useJournalEditor from '@/components/journal-editor/hooks/use-journal-editor'
+import { useJournalSlug } from '@/components/journal-editor/hooks/use-journal-state'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -33,7 +33,7 @@ const RegenerateSlugButton = ({
   const [isOpen, setIsOpen] = useState(false)
   const router = useRouter()
   const queryClient = useQueryClient()
-  const { isDirty, isSaving, save, title } = useJournalEditor()
+  const { isDirty, isSaving, save, title } = useJournalSlug()
   const slugIsCurrent = isJournalSlugCurrent(title, slug)
   const regenerateMutation = useMutation({
     mutationFn: () => regenerateJournalSlug({ journalId }),

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 import type { KeyboardEvent } from 'react'
 import { List, ListOrdered } from 'lucide-react'
-import useJournalEditor from '@/components/journal-editor/hooks/use-journal-editor'
+import useJournalActions from '@/components/journal-editor/hooks/use-journal-actions'
 import useFocusRegistry from '@/components/journal-editor/hooks/use-focus-registry'
 import type { ListJournalBlock } from '@/components/journal-editor/types'
 import { getTextareaLineBoundaryState } from '@/components/journal-editor/utils'
@@ -43,7 +43,7 @@ const ListItemRow = ({
     mergeListItem,
     splitListItem,
     updateListItem,
-  } = useJournalEditor()
+  } = useJournalActions()
 
   const setTextareaRef = useCallback(
     (node: HTMLTextAreaElement | null) => {
@@ -181,7 +181,7 @@ const ListItemRow = ({
 }
 
 const ListBlock = ({ block, blockId }: ListBlockProps) => {
-  const { updateListStyle } = useJournalEditor()
+  const { updateListStyle } = useJournalActions()
   const { registerFocusTarget } = useFocusRegistry()
   const itemRefs = useRef<Record<number, HTMLTextAreaElement | null>>({})
 

@@ -3,20 +3,24 @@
 import type { DragEndEvent } from '@dnd-kit/react'
 import { DragDropProvider } from '@dnd-kit/react'
 import { isSortableOperation, useSortable } from '@dnd-kit/react/sortable'
-import { Provider as JotaiProvider } from 'jotai'
+import { Provider as JotaiProvider, useAtomValue } from 'jotai'
 import {
   useState,
   type FocusEvent,
   type KeyboardEvent,
   type ReactNode,
 } from 'react'
-import { createJournalBlocksStore } from '@/components/journal-editor/atoms'
+import {
+  blocksAtom,
+  createJournalBlocksStore,
+} from '@/components/journal-editor/atoms'
 import BlockMenu from '@/components/journal-editor/blocks/block-menu'
 import ImageDialog from '@/components/journal-editor/image-dialog'
 import ResolveBlock from '@/components/journal-editor/blocks/resolve-block'
-import useJournalEditor from '@/components/journal-editor/hooks/use-journal-editor'
+import useJournalActions from '@/components/journal-editor/hooks/use-journal-actions'
 import { FocusRegistryProvider } from '@/components/journal-editor/hooks/use-focus-registry'
 import useJournalSessionCleanup from '@/components/journal-editor/hooks/use-journal-session-cleanup'
+import { JournalSaveProvider } from '@/components/journal-editor/hooks/use-journal-save'
 import JournalHeader from '@/components/journal-editor/journal-header'
 import DesktopSaveControl from '@/components/journal-editor/desktop-save-control'
 import MobileEditorToolbar from '@/components/journal-editor/mobile-editor-toolbar'
@@ -71,8 +75,9 @@ const SortableBlockRow = ({
 const JournalEditorContent = () => {
   useJournalSessionCleanup()
 
-  const { blocks, focusBlock, getNextBlock, getPreviousBlock, moveBlock } =
-    useJournalEditor()
+  const blocks = useAtomValue(blocksAtom)
+  const { focusBlock, getNextBlock, getPreviousBlock, moveBlock } =
+    useJournalActions()
   const [activeBlockId, setActiveBlockId] = useState('')
   const [isAddBlockOpen, setIsAddBlockOpen] = useState(false)
   const [isReordering, setIsReordering] = useState(false)
@@ -232,9 +237,11 @@ const JournalEditor = ({
 
   return (
     <JotaiProvider store={store}>
-      <FocusRegistryProvider>
-        <JournalEditorContent />
-      </FocusRegistryProvider>
+      <JournalSaveProvider>
+        <FocusRegistryProvider>
+          <JournalEditorContent />
+        </FocusRegistryProvider>
+      </JournalSaveProvider>
     </JotaiProvider>
   )
 }

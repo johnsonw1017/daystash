@@ -2,7 +2,7 @@
 
 import { Eye, GripVertical, Plus, Save } from 'lucide-react'
 import AddBlockDrawer from '@/components/journal-editor/add-block-drawer'
-import useJournalEditor from '@/components/journal-editor/hooks/use-journal-editor'
+import { useJournalSaveControls } from '@/components/journal-editor/hooks/use-journal-state'
 import {
   MobileToolbar,
   MobileToolbarAction,
@@ -23,7 +23,7 @@ const MobileEditorToolbar = ({
   onAddBlockOpenChange,
   onReorderingChange,
 }: MobileEditorToolbarProps) => {
-  const { isEditMode, isSaving, save, viewHref } = useJournalEditor()
+  const { isEditMode, isSaving, save, viewHref } = useJournalSaveControls()
 
   return (
     <>

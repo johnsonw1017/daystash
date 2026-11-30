@@ -1,8 +1,11 @@
 'use client'
 
+import { useAtomValue } from 'jotai'
+import { blockCountAtom } from '@/components/journal-editor/atoms'
+
 import { useCallback } from 'react'
 import type { KeyboardEvent } from 'react'
-import useJournalEditor from '@/components/journal-editor/hooks/use-journal-editor'
+import useJournalActions from '@/components/journal-editor/hooks/use-journal-actions'
 import useFocusRegistry from '@/components/journal-editor/hooks/use-focus-registry'
 import type { TextJournalBlock } from '@/components/journal-editor/types'
 import { Textarea } from '@/components/ui/textarea'
@@ -14,7 +17,6 @@ type TextBlockProps = {
 
 const TextBlock = ({ block, blockId }: TextBlockProps) => {
   const {
-    blocks,
     focusListItem,
     focusTextBlock,
     getNextBlock,
@@ -23,8 +25,8 @@ const TextBlock = ({ block, blockId }: TextBlockProps) => {
     removeBlock,
     splitTextBlock,
     updateTextBlock,
-  } = useJournalEditor()
-  const blockCount = blocks.length
+  } = useJournalActions()
+  const blockCount = useAtomValue(blockCountAtom)
   const { registerFocusTarget } = useFocusRegistry()
 
   const setTextareaRef = useCallback(

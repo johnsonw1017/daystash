@@ -2,27 +2,12 @@
 
 import { useState } from 'react'
 import { Provider as JotaiProvider } from 'jotai'
-import { useHydrateAtoms } from 'jotai/utils'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { queryClientAtom } from 'jotai-tanstack-query'
 import { ThemeProvider } from 'next-themes'
 import AuthStateSync from '@/components/auth/auth-state-sync'
 
 type ProvidersProps = {
   children: React.ReactNode
-}
-
-type HydrateQueryClientProps = {
-  children: React.ReactNode
-  queryClient: QueryClient
-}
-
-const HydrateQueryClient = ({
-  children,
-  queryClient,
-}: HydrateQueryClientProps) => {
-  useHydrateAtoms([[queryClientAtom, queryClient]])
-  return children
 }
 
 const Providers = ({ children }: ProvidersProps) => {
@@ -50,10 +35,8 @@ const Providers = ({ children }: ProvidersProps) => {
         disableTransitionOnChange
       >
         <JotaiProvider>
-          <HydrateQueryClient queryClient={queryClient}>
-            <AuthStateSync />
-            {children}
-          </HydrateQueryClient>
+          <AuthStateSync />
+          {children}
         </JotaiProvider>
       </ThemeProvider>
     </QueryClientProvider>

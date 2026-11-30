@@ -68,6 +68,12 @@ describe('journal editor block factories', () => {
 })
 
 describe('normalizeEditorBlocks', () => {
+  it('preserves an empty document identity across repeated normalization', () => {
+    const blocks = [{ id: 'empty-editor', type: 'text' as const, content: '' }]
+    expect(normalizeEditorBlocks(blocks)).toEqual(blocks)
+    expect(normalizeEditorBlocks(blocks)).toEqual(blocks)
+  })
+
   it('uses journal block normalization for editor state', () => {
     expect(
       normalizeEditorBlocks([

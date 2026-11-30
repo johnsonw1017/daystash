@@ -6,16 +6,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { placeSearchBiasAtom } from '@/components/journal-editor/atoms'
 import PlaceSelector from '@/components/journal-editor/place-selector'
-import useJournalEditor from '@/components/journal-editor/hooks/use-journal-editor'
+import { useJournalPlaces } from '@/components/journal-editor/hooks/use-journal-state'
 import type { JournalPlace } from '@/lib/journals'
 import { server } from '@/test/mocks/server'
 import { asMockedValue } from '@/test/mocks/types'
 
-vi.mock('@/components/journal-editor/hooks/use-journal-editor', () => ({
-  default: vi.fn(),
+vi.mock('@/components/journal-editor/hooks/use-journal-state', () => ({
+  useJournalPlaces: vi.fn(),
 }))
 
-const mockedUseJournalEditor = vi.mocked(useJournalEditor)
+const mockedUseJournalPlaces = vi.mocked(useJournalPlaces)
 const originalGeolocation = Object.getOwnPropertyDescriptor(
   navigator,
   'geolocation'
@@ -31,8 +31,8 @@ const place: JournalPlace = {
 
 const renderSelector = (places: JournalPlace[] = []) => {
   const setPlaces = vi.fn()
-  mockedUseJournalEditor.mockReturnValue(
-    asMockedValue<ReturnType<typeof useJournalEditor>>({ places, setPlaces })
+  mockedUseJournalPlaces.mockReturnValue(
+    asMockedValue<ReturnType<typeof useJournalPlaces>>({ places, setPlaces })
   )
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },

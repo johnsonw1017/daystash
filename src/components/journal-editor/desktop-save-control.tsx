@@ -2,11 +2,11 @@
 
 import { useEffect } from 'react'
 import { Save } from 'lucide-react'
-import useJournalEditor from '@/components/journal-editor/hooks/use-journal-editor'
+import { useJournalSaveControls } from '@/components/journal-editor/hooks/use-journal-state'
 import { Button } from '@/components/ui/button'
 
 const DesktopSaveControl = () => {
-  const { isDirty, isEditMode, isSaving, save } = useJournalEditor()
+  const { isDirty, isEditMode, isSaving, save } = useJournalSaveControls()
   const canSave = isEditMode && isDirty && !isSaving
 
   useEffect(() => {

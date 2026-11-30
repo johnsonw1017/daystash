@@ -44,10 +44,24 @@ export const makeImageBlock = (
   })),
 })
 
-export const normalizeEditorBlocks = (blocks: JournalBlock[]) =>
-  normalizeJournalBlocks(blocks)
+export const normalizeEditorBlocks = (blocks: JournalBlock[]) => {
+  const normalized = normalizeJournalBlocks(blocks)
+  // The server normaliser creates a placeholder ID for an empty document.
+  // Keep the editor's ID stable so reading derived state never creates a change.
+  if (
+    normalized.length === 1 &&
+    normalized[0].type === 'text' &&
+    normalized[0].content === ''
+  ) {
+    return [{ ...normalized[0], id: blocks[0]?.id ?? 'empty' }]
+  }
+  return normalized
+}
 
-const copyTextareaStyles = (source: HTMLTextAreaElement, target: HTMLDivElement) => {
+const copyTextareaStyles = (
+  source: HTMLTextAreaElement,
+  target: HTMLDivElement
+) => {
   const computedStyles = window.getComputedStyle(source)
   const mirroredStyles = [
     'borderBottomWidth',
@@ -86,7 +100,10 @@ const copyTextareaStyles = (source: HTMLTextAreaElement, target: HTMLDivElement)
   })
 }
 
-const getTextareaCaretTop = (textarea: HTMLTextAreaElement, position: number) => {
+const getTextareaCaretTop = (
+  textarea: HTMLTextAreaElement,
+  position: number
+) => {
   const mirror = document.createElement('div')
   const beforeCaret = textarea.value.slice(0, position)
   const marker = document.createElement('span')
@@ -147,8 +164,7 @@ export const focusBlockTarget = (
   }
 
   const { element } = target
-  const caretPosition =
-    placement === 'start' ? 0 : element.value.length
+  const caretPosition = placement === 'start' ? 0 : element.value.length
 
   element.focus()
   element.setSelectionRange(caretPosition, caretPosition)

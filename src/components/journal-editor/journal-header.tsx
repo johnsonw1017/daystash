@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { format, parseISO, subDays } from 'date-fns'
 import Link from 'next/link'
 import { CalendarIcon } from 'lucide-react'
-import useJournalEditor from '@/components/journal-editor/hooks/use-journal-editor'
+import { useJournalHeader } from '@/components/journal-editor/hooks/use-journal-state'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
@@ -29,7 +29,7 @@ const JournalHeader = () => {
     setJournalDate,
     title,
     viewHref,
-  } = useJournalEditor()
+  } = useJournalHeader()
   const createdAt = journalCreatedAt ? new Date(journalCreatedAt) : null
   const createdDate = createdAt
     ? new Date(
