@@ -34,7 +34,7 @@ const ensureOwnedJournal = async ({
   const supabase = createAdminClient()
   const { data, error } = await supabase
     .from('journals')
-    .select('id')
+    .select('id, slug')
     .eq('id', journalId)
     .eq('user_id', userId)
     .maybeSingle()
@@ -95,7 +95,7 @@ const ensureJournal = async ({
         user_id: userId,
         title: cleanedTitle,
       })
-      .select('id')
+      .select('id, slug')
       .single()
 
     if (error || !data) {
@@ -104,14 +104,16 @@ const ensureJournal = async ({
 
     return {
       journalId: data.id,
+      slug: data.slug,
       title: cleanedTitle,
     }
   }
 
-  await ensureOwnedJournal({ journalId, userId })
+  const journal = await ensureOwnedJournal({ journalId, userId })
 
   return {
     journalId,
+    slug: journal.slug,
     title: cleanedTitle,
   }
 }
@@ -281,6 +283,7 @@ export const saveJournal = async ({
 
   return {
     journalId: nextJournal.journalId,
+    slug: nextJournal.slug,
     blocks: normalizedBlocks,
     places: normalizedPlaces,
     thumbnailAssetId,

@@ -125,7 +125,7 @@ describe('journal write actions', () => {
 
   it('saves a journal, removes orphaned assets, and sets a valid thumbnail', async () => {
     const admin = createAdminClientMock([
-      { data: { id: 'journal-id' }, error: null },
+      { data: { id: 'journal-id', slug: 'saved-title' }, error: null },
       {
         data: [
           {
@@ -172,6 +172,7 @@ describe('journal write actions', () => {
       })
     ).resolves.toMatchObject({
       journalId: 'journal-id',
+      slug: 'saved-title',
       blocks: [
         {
           id: 'image-1',
