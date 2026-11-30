@@ -12,6 +12,7 @@ import {
   errorMessageAtom,
   thumbnailAssetIdAtom,
   isJournalSavingAtom,
+  isRedirectingToEditAtom,
   journalEditorConfigAtom,
   journalDateAtom,
   journalIdAtom,
@@ -66,6 +67,7 @@ const useJournalEditor = () => {
   )
   const setSessionAssetIds = useSetAtom(sessionAssetIdsAtom)
   const setIsJournalSaving = useSetAtom(isJournalSavingAtom)
+  const setIsRedirectingToEdit = useSetAtom(isRedirectingToEditAtom)
   const [title, setTitle] = useAtom(titleAtom)
   const { focusBlock, focusTextBlock } = useFocusRegistry()
   const normalizedBlocks = normalizeEditorBlocks(blocks)
@@ -645,6 +647,10 @@ const useJournalEditor = () => {
         thumbnailAssetId: activeThumbnailAssetId,
       }),
     onSuccess: (response) => {
+      if (!editorConfig.isEditMode) {
+        setIsRedirectingToEdit(true)
+      }
+
       applySavedState({
         blocks: response.blocks,
         thumbnailAssetId: response.thumbnailAssetId,

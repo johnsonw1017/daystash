@@ -36,6 +36,7 @@ export const thumbnailAssetIdAtom = atom<string | null>(null)
 export const savedThumbnailAssetIdAtom = atom<string | null>(null)
 export const sessionAssetIdsAtom = atom<string[]>([])
 export const isJournalSavingAtom = atom(false)
+export const isRedirectingToEditAtom = atom(false)
 export const journalEditorConfigAtom = atom<JournalEditorConfig>({
   headerActions: undefined,
   isEditMode: false,
