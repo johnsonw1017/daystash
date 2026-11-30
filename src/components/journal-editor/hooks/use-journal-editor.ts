@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback } from 'react'
+import { useRouter } from 'next/navigation'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAtom, useSetAtom } from 'jotai'
 import { saveJournal } from '@/app/(journal)/write/actions'
@@ -11,6 +12,7 @@ import {
   errorMessageAtom,
   thumbnailAssetIdAtom,
   isJournalSavingAtom,
+  isRedirectingToEditAtom,
   journalEditorConfigAtom,
   journalDateAtom,
   journalIdAtom,
@@ -47,6 +49,7 @@ type InsertBlockOptions = {
 type MergeTextBlockDirection = 'previous' | 'next'
 
 const useJournalEditor = () => {
+  const router = useRouter()
   const queryClient = useQueryClient()
   const [blocks, setBlocks] = useAtom(blocksAtom)
   const [places, setPlaces] = useAtom(placesAtom)
@@ -64,6 +67,7 @@ const useJournalEditor = () => {
   )
   const setSessionAssetIds = useSetAtom(sessionAssetIdsAtom)
   const setIsJournalSaving = useSetAtom(isJournalSavingAtom)
+  const setIsRedirectingToEdit = useSetAtom(isRedirectingToEditAtom)
   const [title, setTitle] = useAtom(titleAtom)
   const { focusBlock, focusTextBlock } = useFocusRegistry()
   const normalizedBlocks = normalizeEditorBlocks(blocks)
@@ -642,14 +646,23 @@ const useJournalEditor = () => {
         places,
         thumbnailAssetId: activeThumbnailAssetId,
       }),
-    onSuccess: (response) =>
+    onSuccess: (response) => {
+      if (!editorConfig.isEditMode) {
+        setIsRedirectingToEdit(true)
+      }
+
       applySavedState({
         blocks: response.blocks,
         thumbnailAssetId: response.thumbnailAssetId,
         nextJournalId: response.journalId,
         places: response.places,
         successMessage: editorConfig.successMessage,
-      }),
+      })
+
+      if (!editorConfig.isEditMode) {
+        router.replace(`/entries/${encodeURIComponent(response.slug)}/edit`)
+      }
+    },
     onError: () => {
       setIsJournalSaving(false)
       handleMutationError({

@@ -1,8 +1,8 @@
 'use client'
 
 import JournalEditor from '@/components/journal-editor'
+import JournalEditorSkeleton from '@/components/journal-editor/journal-editor-skeleton'
 import { useJournalBySlug } from '@/hooks/use-journals'
-import { EntryEditSkeleton } from '../../_components/entry-skeletons'
 import DeleteJournalButton from './delete-journal-button'
 import RegenerateSlugButton from './regenerate-slug-button'
 
@@ -14,7 +14,7 @@ const EntryEdit = ({ slug }: EntryEditProps) => {
   const { data: journal, isLoading } = useJournalBySlug(slug)
 
   if (isLoading) {
-    return <EntryEditSkeleton />
+    return <JournalEditorSkeleton />
   }
 
   if (!journal) {
