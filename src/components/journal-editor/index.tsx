@@ -3,18 +3,14 @@
 import type { DragEndEvent } from '@dnd-kit/react'
 import { DragDropProvider } from '@dnd-kit/react'
 import { isSortableOperation, useSortable } from '@dnd-kit/react/sortable'
-import { Provider as JotaiProvider, useAtomValue } from 'jotai'
+import { Provider as JotaiProvider } from 'jotai'
 import {
   useState,
   type FocusEvent,
   type KeyboardEvent,
   type ReactNode,
 } from 'react'
-import {
-  createJournalBlocksStore,
-  isRedirectingToEditAtom,
-} from '@/components/journal-editor/atoms'
-import JournalEditorSkeleton from '@/components/journal-editor/journal-editor-skeleton'
+import { createJournalBlocksStore } from '@/components/journal-editor/atoms'
 import BlockMenu from '@/components/journal-editor/blocks/block-menu'
 import ImageDialog from '@/components/journal-editor/image-dialog'
 import ResolveBlock from '@/components/journal-editor/blocks/resolve-block'
@@ -75,15 +71,11 @@ const SortableBlockRow = ({
 const JournalEditorContent = () => {
   useJournalSessionCleanup()
 
-  const isRedirectingToEdit = useAtomValue(isRedirectingToEditAtom)
   const { blocks, focusBlock, getNextBlock, getPreviousBlock, moveBlock } =
     useJournalEditor()
   const [activeBlockId, setActiveBlockId] = useState('')
   const [isAddBlockOpen, setIsAddBlockOpen] = useState(false)
   const [isReordering, setIsReordering] = useState(false)
-
-  if (isRedirectingToEdit) return <JournalEditorSkeleton />
-
   const insertionBlockId = blocks.some((block) => block.id === activeBlockId)
     ? activeBlockId
     : (blocks.at(-1)?.id ?? '')

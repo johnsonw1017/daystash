@@ -3,10 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Provider } from 'jotai'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { saveJournal } from '@/app/(journal)/write/actions'
-import {
-  createJournalBlocksStore,
-  isRedirectingToEditAtom,
-} from '@/components/journal-editor/atoms'
+import { createJournalBlocksStore } from '@/components/journal-editor/atoms'
 import useJournalEditor from '@/components/journal-editor/hooks/use-journal-editor'
 import { FocusRegistryProvider } from '@/components/journal-editor/hooks/use-focus-registry'
 import type { JournalBlock } from '@/lib/journals'
@@ -102,13 +99,10 @@ describe('useJournalEditor', () => {
     )
     const { result } = renderHook(() => useJournalEditor(), { wrapper })
 
-    expect(store.get(isRedirectingToEditAtom)).toBe(false)
-    replace.mockImplementationOnce(() => store.get(isRedirectingToEditAtom))
     act(() => result.current.save())
 
     await waitFor(() =>
       expect(replace).toHaveBeenCalledWith('/entries/summer%20trip/edit')
     )
-    expect(replace).toHaveReturnedWith(true)
   })
 })
