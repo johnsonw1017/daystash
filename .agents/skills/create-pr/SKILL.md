@@ -1,17 +1,20 @@
 ---
 name: create-pr
-description: Draft GitHub pull request bodies with a fixed 3-section format. Use when a user asks to create or update a PR description for a feature or hotfix and wants concise bullet-point change summary, explicit testing instructions, and a screenshot placeholder section.
+description: Create or update GitHub pull requests with a concise change summary and explicit testing instructions. Include screenshots only for UI changes.
 ---
 
 # Create PR
 
 When this skill is used, generate the PR body and, if the user is asking to create or update a PR, perform that action with `gh` using a non-interactive command.
 
-Generate a PR description that always contains exactly these three sections, in this order:
+Generate a PR description with these required sections, in this order:
 
 1. `## Description`
 2. `## Testing`
-3. `## Screenshots`
+
+For changes that affect the visible UI, append `## Screenshots` after `## Testing`.
+Omit the entire screenshots section for changes without a visible UI impact,
+such as documentation, agent configuration, or backend-only changes.
 
 Use concise language and repository-relevant terminology. Prefer 3-7 bullets in `Description`.
 
@@ -28,6 +31,11 @@ Use concise language and repository-relevant terminology. Prefer 3-7 bullets in 
 - <test step 2>
 - <test step 3>
 
+```
+
+Append this section only for UI changes:
+
+```md
 ## Screenshots
 - [ ] Add before/after screenshots here
 ```
@@ -38,7 +46,7 @@ Use concise language and repository-relevant terminology. Prefer 3-7 bullets in 
 - Mention scope, user impact, and any risk or migration note when relevant.
 - Write actionable testing steps, not generic text.
 - Include manual and automated validation steps when available.
-- Keep `Screenshots` as a placeholder and do not invent image links unless provided by the user.
+- For UI changes, keep `Screenshots` as a placeholder unless the user provides image links. Do not invent image links.
 - Do not add extra sections unless the user explicitly requests them.
 
 ## Execution Rules
