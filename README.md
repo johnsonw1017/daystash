@@ -47,3 +47,9 @@ npm run lint
 npm run test:run
 npm run build
 ```
+
+## AI assistants
+
+Shared rules live in [AGENTS.md](AGENTS.md), and reusable skills live in
+[.agents/skills](.agents/skills). See the [agent setup guide](.agents/README.md)
+to use the same workflows from another AI coding platform.
